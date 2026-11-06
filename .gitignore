@@ -1,0 +1,5 @@
+.dictado.lock
+ultimo-dictado.wav
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,22 @@
+{
+  "tecla": "fn",
+  "modo": "mantener",
+  "doble_tap_ms": 650,
+  "idioma": "es",
+  "modelo": "mlx-community/whisper-large-v3-turbo",
+  "prompt_contexto": "",
+  "inteligente": true,
+  "modelo_llm": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+  "inteligente_max_palabras": 180,
+  "sonidos": true,
+  "espacio_final": true,
+  "restaurar_portapapeles": true,
+  "pastilla": true,
+  "pastilla_margen": 8,
+  "pastilla_sobre_dock": true,
+  "volumen_entrada": 80,
+  "volumen_entrada_min": 60,
+  "guardar_audio": false,
+  "solo_log": false,
+  "debug_teclas": false
+}
