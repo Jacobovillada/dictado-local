@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dictado local</title>
+<meta name="description" content="Mantienes una tecla, hablas, sueltas, y el texto aparece donde está el cursor. Gratis y en tu computador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Black&family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--black:#080808;--glow:#262312;--lima:#a8e028;--hueso:#f0f0e0;--gris:#8e8e84;--griscl:#c9c9bd;--linea:rgba(240,240,224,.16)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:hidden}body{background:radial-gradient(120% 60% at 50% 0%,var(--glow) 0%,transparent 60%),var(--black);color:var(--hueso);font-family:Archivo,system-ui,sans-serif;font-size:18px;line-height:1.55;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 80px}
+.marca{font-family:"Archivo Black";font-size:22px;letter-spacing:-.03em}
+.marca b{color:var(--lima)}
+h1{font-family:"Archivo Black";text-transform:uppercase;letter-spacing:-.02em;line-height:.92;font-size:clamp(48px,11vw,92px);margin:36px 0 22px}
+h1 i,h2 i{font-family:"Instrument Serif";font-style:italic;text-transform:none;color:var(--lima);font-weight:400;letter-spacing:0}
+h2{font-family:"Archivo Black";text-transform:uppercase;letter-spacing:-.02em;line-height:1;font-size:30px;margin:64px 0 18px}
+p.lead{font-size:21px;color:var(--griscl);max-width:620px}
+.aviso{margin-top:28px;background:var(--lima);color:#000;border-radius:8px;padding:16px 20px;font-weight:600}
+.tabs{display:flex;gap:8px;margin:0 0 22px}
+.tab{font:inherit;font-weight:600;cursor:pointer;background:transparent;color:var(--hueso);border:1px solid var(--linea);border-radius:8px;padding:10px 20px}
+.tab[aria-selected=true]{background:var(--hueso);color:#000;border-color:var(--hueso)}
+.panel{display:none}.panel.on{display:block}
+ol.pasos{list-style:none;counter-reset:p}
+ol.pasos>li{counter-increment:p;position:relative;padding:0 0 26px 62px}
+ol.pasos>li::before{content:counter(p);position:absolute;left:0;top:0;width:42px;height:38px;border-radius:6px;background:var(--lima);color:#000;font-family:"Archivo Black";display:flex;align-items:center;justify-content:center;font-size:20px}
+ol.pasos b{color:var(--hueso)}
+.cmd{margin-top:12px;display:flex;align-items:stretch;border:1px solid var(--lima);border-radius:10px;overflow:hidden;background:#0e0e0a}
+.cmd code{flex:1;min-width:0;font-family:"Space Mono",monospace;font-size:14px;padding:14px 16px;overflow-x:auto;white-space:nowrap;color:var(--hueso)}
+.cmd button{font:inherit;font-weight:700;cursor:pointer;border:0;background:var(--lima);color:#000;padding:0 18px;white-space:nowrap}
+kbd{font-family:"Space Mono",monospace;font-size:14px;border:1px solid var(--linea);border-radius:5px;padding:1px 7px;background:#14140e}
+.gris{color:var(--griscl)}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td{padding:12px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+td:first-child{color:var(--griscl);width:44%;padding-right:16px}
+.mono{font-family:"Space Mono",monospace;font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:var(--gris)}
+footer{margin-top:72px;padding-top:24px;border-top:1px solid var(--linea);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+a{color:var(--lima)}
+@media (max-width:520px){ol.pasos>li{padding-left:54px}.cmd{flex-direction:column}.cmd button{padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Dictado <i>local</i></h1>
+  <p class="lead">Mantienes una tecla, hablas, sueltas, y el texto aparece limpio donde está el cursor, en cualquier app. Todo corre en tu computador: el audio no sale de ahí y no pagas nada.</p>
+  <div class="aviso">Instálalo en tu casa. La primera vez baja unos 4 GB y tarda varios minutos.</div>
+
+  <h2>Instálalo</h2>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-so="mac" aria-selected="true">Mac</button>
+    <button class="tab" role="tab" data-so="win" aria-selected="false">Windows</button>
+  </div>
+
+  <div class="panel on" id="mac">
+    <ol class="pasos">
+      <li><b>Abre la Terminal.</b> <span class="gris">Oprime <kbd>⌘</kbd> + <kbd>espacio</kbd>, escribe Terminal y dale Enter.</span></li>
+      <li><b>Pega esto y dale Enter.</b>
+        <div class="cmd"><code id="cmd-mac">curl -fsSL https://raw.githubusercontent.com/Jacobovillada/dictado-local/main/instalar-web.sh | bash</code><button data-copiar="cmd-mac">Copiar</button></div>
+      </li>
+      <li><b>Conecta tu Obsidian.</b> <span class="gris">Cuando te pregunte por tu bóveda, arrastra la carpeta de la bóveda a la Terminal y dale Enter. Si no usas Obsidian, solo dale Enter.</span></li>
+      <li><b>Dale los dos permisos.</b> <span class="gris">Al terminar se abre Dictado Local. Ve a Ajustes del Sistema → Privacidad y seguridad → <b>Accesibilidad</b> y actívalo. Ciérralo y vuelve a abrirlo. El permiso del <b>micrófono</b> te sale en tu primer dictado.</span></li>
+      <li><b>Libera la tecla fn.</b> <span class="gris">Ajustes del Sistema → Teclado → "Al pulsar la tecla fn" (o la del globo) → No hacer nada.</span></li>
+    </ol>
+    <p class="gris">La app queda en tu carpeta de inicio, en <b>Aplicaciones</b>. Funciona en Mac con chip Apple o Intel.</p>
+  </div>
+
+  <div class="panel" id="win">
+    <ol class="pasos">
+      <li><b>Abre PowerShell.</b> <span class="gris">Oprime la tecla <kbd>Windows</kbd>, escribe PowerShell y dale Enter.</span></li>
+      <li><b>Pega esto y dale Enter.</b>
+        <div class="cmd"><code id="cmd-win">irm https://raw.githubusercontent.com/Jacobovillada/dictado-local/main/instalar-web.ps1 | iex</code><button data-copiar="cmd-win">Copiar</button></div>
+      </li>
+      <li><b>Conecta tu Obsidian.</b> <span class="gris">Cuando te pregunte por tu bóveda, pega la ruta de la carpeta y dale Enter. Si no usas Obsidian, solo dale Enter.</span></li>
+      <li><b>Ábrelo.</b> <span class="gris">Busca <b>Dictado Local</b> en el menú Inicio. Queda arrancando solo cada vez que prendes el computador.</span></li>
+    </ol>
+    <p class="gris">Si no te deja usar el micrófono: Configuración → Privacidad y seguridad → Micrófono → permite que las apps de escritorio lo usen.</p>
+  </div>
+
+  <h2>Úsalo</h2>
+  <table>
+    <tr><td>Dictar</td><td>Mantén <kbd>fn</kbd> en Mac o el <kbd>Ctrl</kbd> de la derecha en Windows, habla y suelta</td></tr>
+    <tr><td>Cancelar</td><td>Toca otra tecla mientras sostienes la del dictado</td></tr>
+    <tr><td>Nueva línea</td><td>Di "nueva línea"</td></tr>
+    <tr><td>Párrafo nuevo</td><td>Di "punto y aparte"</td></tr>
+  </table>
+
+  <h2>Díctale a tu <i>IA</i></h2>
+  <p class="gris">Cuando le dictes un pedido, di tres cosas: qué está pasando, lo que quieres y lo que no. Con eso, la primera respuesta ya sirve.</p>
+  <p class="gris" style="margin-top:14px">Si conectaste Obsidian, cada dictado queda en una nota del día. Antes de guardarse pasa por dos filtros: lo que Whisper se inventa en el silencio no entra, y las claves o contraseñas que dictes se borran.</p>
+
+  <footer>
+    <span class="mono">Gratis · Código abierto</span>
+    <a href="https://github.com/Jacobovillada/dictado-local">Código y guía completa</a>
+  </footer>
+</div>
+<script>
+const tabs=[...document.querySelectorAll('.tab')];
+function ver(so){tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.so===so));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===so))}
+tabs.forEach(t=>t.addEventListener('click',()=>ver(t.dataset.so)));
+if(/Windows/i.test(navigator.userAgent))ver('win');
+document.querySelectorAll('[data-copiar]').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=document.getElementById(b.dataset.copiar).textContent;
+  try{await navigator.clipboard.writeText(txt);b.textContent='Copiado'}catch(e){b.textContent='Selecciónalo y cópialo'}
+  setTimeout(()=>b.textContent='Copiar',2000)}));
+</script>
+</body>
+</html>

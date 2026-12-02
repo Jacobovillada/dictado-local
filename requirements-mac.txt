@@ -1,0 +1,7 @@
+# Mac con chip Apple (M1 o superior): todo corre en la GPU con MLX.
+numpy
+sounddevice
+mlx-whisper
+mlx-lm
+pyobjc-framework-Quartz
+pyobjc-framework-ApplicationServices

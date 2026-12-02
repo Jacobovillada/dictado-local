@@ -1,5 +1,8 @@
-.dictado.lock
-ultimo-dictado.wav
+# Tu configuración y tu diccionario son tuyos: no se suben.
+config.json
+diccionario.json
 __pycache__/
 *.pyc
+.venv/
+*.wav
 .DS_Store

@@ -1,0 +1,19 @@
+{
+  "tecla": "auto",
+  "modo": "mantener",
+  "idioma": "es",
+  "limpieza_inteligente": true,
+  "contexto_whisper": "",
+  "pastilla": true,
+  "sonidos": true,
+  "obsidian_boveda": "",
+  "obsidian_carpeta": "Diario",
+  "motor": "auto",
+  "modelo_whisper": "auto",
+  "modelo_limpieza": "auto",
+  "espacio_final": true,
+  "restaurar_portapapeles": true,
+  "atajo_pegar": "ctrl+v",
+  "limpieza_max_palabras": 180,
+  "max_segundos": 120
+}

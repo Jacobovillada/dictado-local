@@ -1,0 +1,9 @@
+# Windows, Linux y Mac Intel. llama-cpp-python va aparte (ver instaladores).
+numpy
+sounddevice
+faster-whisper
+huggingface_hub
+pynput
+pyperclip
+pyobjc-framework-Quartz; sys_platform == "darwin"
+pyobjc-framework-ApplicationServices; sys_platform == "darwin"
