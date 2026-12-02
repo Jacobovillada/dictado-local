@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Context engineering: la guía</title>
+<meta name="description" content="Todo lo de la charla, paso a paso, para ponerlo a funcionar esta semana.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Black&family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--black:#080808;--glow:#262312;--lima:#a8e028;--hueso:#f0f0e0;--gris:#8e8e84;--griscl:#c9c9bd;--linea:rgba(240,240,224,.16)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:hidden}body{background:radial-gradient(120% 60% at 50% 0%,var(--glow) 0%,transparent 60%),var(--black);color:var(--hueso);font-family:Archivo,system-ui,sans-serif;font-size:18px;line-height:1.55;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 80px}
+.marca{font-family:"Archivo Black";font-size:22px;letter-spacing:-.03em}
+.marca b{color:var(--lima)}
+h1{font-family:"Archivo Black";text-transform:uppercase;letter-spacing:-.02em;line-height:.92;font-size:clamp(48px,11vw,92px);margin:36px 0 22px}
+h1 i,h2 i{font-family:"Instrument Serif";font-style:italic;text-transform:none;color:var(--lima);font-weight:400;letter-spacing:0}
+h2{font-family:"Archivo Black";text-transform:uppercase;letter-spacing:-.02em;line-height:1;font-size:30px;margin:64px 0 18px}
+p.lead{font-size:21px;color:var(--griscl);max-width:620px}
+.aviso{margin-top:28px;background:var(--lima);color:#000;border-radius:8px;padding:16px 20px;font-weight:600}
+.tabs{display:flex;gap:8px;margin:0 0 22px}
+.tab{font:inherit;font-weight:600;cursor:pointer;background:transparent;color:var(--hueso);border:1px solid var(--linea);border-radius:8px;padding:10px 20px}
+.tab[aria-selected=true]{background:var(--hueso);color:#000;border-color:var(--hueso)}
+.panel{display:none}.panel.on{display:block}
+ol.pasos{list-style:none;counter-reset:p}
+ol.pasos>li{counter-increment:p;position:relative;padding:0 0 26px 62px}
+ol.pasos>li::before{content:counter(p);position:absolute;left:0;top:0;width:42px;height:38px;border-radius:6px;background:var(--lima);color:#000;font-family:"Archivo Black";display:flex;align-items:center;justify-content:center;font-size:20px}
+ol.pasos b{color:var(--hueso)}
+.cmd{margin-top:12px;display:flex;align-items:stretch;border:1px solid var(--lima);border-radius:10px;overflow:hidden;background:#0e0e0a}
+.cmd code{flex:1;min-width:0;font-family:"Space Mono",monospace;font-size:14px;padding:14px 16px;overflow-x:auto;white-space:nowrap;color:var(--hueso)}
+.cmd button{font:inherit;font-weight:700;cursor:pointer;border:0;background:var(--lima);color:#000;padding:0 18px;white-space:nowrap}
+kbd{font-family:"Space Mono",monospace;font-size:14px;border:1px solid var(--linea);border-radius:5px;padding:1px 7px;background:#14140e}
+.gris{color:var(--griscl)}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td{padding:12px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+td:first-child{color:var(--griscl);width:44%;padding-right:16px}
+.mono{font-family:"Space Mono",monospace;font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:var(--gris)}
+footer{margin-top:72px;padding-top:24px;border-top:1px solid var(--linea);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+a{color:var(--lima)}
+@media (max-width:520px){ol.pasos>li{padding-left:54px}.cmd{flex-direction:column}.cmd button{padding:12px}}
+
+pre.bloque{margin-top:12px;border:1px solid var(--lima);border-radius:10px;background:#0e0e0a;padding:16px 18px;font-family:"Space Mono",monospace;font-size:14px;line-height:1.6;white-space:pre-wrap;color:var(--hueso);position:relative}
+.copiar{font:inherit;font-weight:700;cursor:pointer;border:0;background:var(--lima);color:#000;border-radius:6px;padding:6px 14px;margin-top:8px}
+.indice{list-style:none;margin-top:26px;display:grid;gap:8px}
+.indice a{text-decoration:none;color:var(--hueso);border:1px solid var(--linea);border-radius:8px;padding:12px 16px;display:block}
+.indice a b{color:var(--lima);margin-right:10px;font-family:"Archivo Black"}
+ul.check{list-style:none}
+ul.check li{padding:8px 0 8px 36px;position:relative;border-bottom:1px solid var(--linea)}
+ul.check li::before{content:"";position:absolute;left:0;top:12px;width:20px;height:20px;border:2px solid var(--lima);border-radius:5px}
+</style></head><body><div class="wrap">
+
+<h1>Context <i>engineering</i></h1>
+<p class="lead">El arte de utilizar el contexto para obtener mejores resultados con la inteligencia artificial. Aquí está todo lo de la charla, paso a paso, para que lo pongas a funcionar esta semana.</p>
+<div class="aviso">Tu IA solo sabe los datos que le proporcionas. Todo lo de esta guía es para dárselos sin repetirlos cada vez.</div>
+
+<ul class="indice">
+<li><a href="#dictador"><b>1</b>Instala el dictador</a></li>
+<li><a href="#boveda"><b>2</b>Arma tu bóveda en Obsidian</a></li>
+<li><a href="#filtros"><b>3</b>Filtra lo que entra</a></li>
+<li><a href="#hooks"><b>4</b>Deja que se guarde solo, con hooks</a></li>
+<li><a href="#instrucciones"><b>5</b>Escribe tus instrucciones</a></li>
+<li><a href="#manana"><b>6</b>Mañana mismo</a></li>
+</ul>
+
+<h2 id="dictador">1 · El <i>dictador</i></h2>
+<p class="gris">Mantienes una tecla, hablas, sueltas, y el texto aparece limpio donde está el cursor, en cualquier app. Corre en tu computador, es gratis y guarda cada dictado en tu bóveda.</p>
+<ol class="pasos" style="margin-top:20px">
+<li><b>Instálalo.</b> <span class="gris">Sigue los pasos de la página del dictador: <a href="./">jacobovillada.github.io/dictado-local</a>. Hazlo en tu casa: la primera vez baja unos 4 GB.</span></li>
+<li><b>Conéctalo a tu bóveda.</b> <span class="gris">Cuando el instalador te pregunte, arrastra la carpeta de tu bóveda de Obsidian a la Terminal.</span></li>
+<li><b>Díctale bien.</b> <span class="gris">Di qué está pasando, lo que quieres y lo que no quieres. Si te equivocas, corrígete hablando: "el lunes, no, el martes". Di "nueva línea" para separar ideas.</span></li>
+</ol>
+
+<h2 id="boveda">2 · Tu <i>bóveda</i></h2>
+<p class="gris">Obsidian es una app de notas gratis: cada nota es un archivo de texto en tu computador, y la carpeta donde están todas es la bóveda. Ahí juntas tus dictados, tus reuniones y una carpeta por cliente.</p>
+<ol class="pasos" style="margin-top:20px">
+<li><b>Instala Obsidian</b> <span class="gris">desde <a href="https://obsidian.md">obsidian.md</a> y crea tu bóveda personal.</span></li>
+<li><b>Crea una carpeta por cliente</b> <span class="gris">y adentro una nota con esta plantilla. Media página basta.</span>
+<pre class="bloque" id="nota"># Cliente: [nombre]
+
+## Qué está entregado
+- [fecha] · [qué se entregó]
+
+## Lo que decidimos
+- [fecha] · [la decisión]
+
+## Lo que se descartó
+- ~~[lo que ya no va]~~ · descartado el [fecha]
+
+## Pendiente del cliente
+- [qué nos tiene que mandar y para cuándo]
+
+## Cómo se cobra
+- [por hora, por proyecto, anticipo]</pre><button class="copiar" data-copiar="nota">Copiar</button></li>
+<li><b>Dos reglas.</b> <span class="gris">Las decisiones van con fecha, para que la IA sepa cuál es la última. Y lo descartado se tacha, no se borra: así no te lo vuelve a proponer.</span></li>
+<li><b>Trabaja desde la carpeta.</b> <span class="gris">Cuando vayas a trabajar en un cliente, abre tu agente en la carpeta de ese cliente. Antes de responder, lee la nota.</span></li>
+</ol>
+
+<h2 id="filtros">3 · Los <i>filtros</i></h2>
+<p class="gris">Más no es mejor. Si le das todo, lo importante se pierde en el medio.</p>
+<ul class="check" style="margin-top:16px">
+<li>Una conversación por tarea. Si cambias de tema, abre una nueva.</li>
+<li>A la nota del cliente, solo lo que se decidió y lo que quedó pendiente. No la conversación entera.</li>
+<li>Nunca le pegues contraseñas ni claves. El dictador ya las borra antes de guardar.</li>
+</ul>
+
+<h2 id="hooks">4 · Los <i>hooks</i></h2>
+<p class="gris">Un hook es una regla que corre sola, siempre. Los tienen las herramientas de IA para programar: Claude Code, Codex, Cursor, Copilot, Gemini, Windsurf y Antigravity. No lo programes tú: copia uno de estos pedidos y pégaselo a tu agente.</p>
+<ol class="pasos" style="margin-top:20px">
+<li><b>Que cargue la nota sola.</b><pre class="bloque" id="h1">Arma un hook que, cuando abra la carpeta de un cliente, cargue su nota sola.</pre><button class="copiar" data-copiar="h1">Copiar</button></li>
+<li><b>Que no se pierda nada al resumir.</b><pre class="bloque" id="h2">Arma un hook que, antes de resumir la conversación, guarde la conversación completa en un archivo.</pre><button class="copiar" data-copiar="h2">Copiar</button></li>
+<li><b>Que te avise.</b><pre class="bloque" id="h3">Arma un hook que me avise al celular cuando termines una tarea larga.</pre><button class="copiar" data-copiar="h3">Copiar</button></li>
+</ol>
+<p class="gris">Si no programas, sáltate esta parte: con las otras cuatro ya te alcanza.</p>
+
+<h2 id="instrucciones">5 · Tus <i>instrucciones</i></h2>
+<p class="gris">Es un archivo de texto que tu agente lee solo cada vez que abres la carpeta. Según la herramienta se llama CLAUDE.md, AGENTS.md o GEMINI.md. No lo escribas tú: pídeselo a tu agente.</p>
+<pre class="bloque" id="md">Revisa esta carpeta y escribe el archivo de instrucciones (.md): cómo trabajo, cómo escribo, lo que nunca debes hacer y dónde está cada cosa. Antes de trabajar en un cliente, lee la nota de su carpeta.</pre><button class="copiar" data-copiar="md">Copiar</button>
+<p class="gris" style="margin-top:16px">Y cada vez que la corrijas por algo, termina con: <b>"agrégalo a las instrucciones"</b>. Así se va armando solo, con tus propias correcciones.</p>
+
+<h2 id="manana">6 · Mañana <i>mismo</i></h2>
+<ul class="check">
+<li>Dicta tu próximo pedido: qué pasa, lo que quieres y lo que no.</li>
+<li>Crea la carpeta de tu cliente más importante, con su nota.</li>
+<li>Abre una conversación nueva por cada tarea.</li>
+<li>Pídele a tu agente que arme tus instrucciones.</li>
+</ul>
+
+<footer><span class="mono">Gratis · Código abierto</span><a href="./">Instalar el dictador</a></footer>
+</div>
+<script>
+document.querySelectorAll('[data-copiar]').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=document.getElementById(b.dataset.copiar).textContent;
+  try{await navigator.clipboard.writeText(txt);b.textContent='Copiado'}catch(e){b.textContent='Selecciónalo y cópialo'}
+  setTimeout(()=>b.textContent='Copiar',2000)}));
+</script></body></html>
