@@ -14,6 +14,7 @@ import time
 import objc
 import Quartz
 from AppKit import (
+    NSGradient,
     NSApplication, NSApplicationActivationPolicyAccessory, NSBackingStoreBuffered, NSBezierPath,
     NSColor, NSGraphicsContext, NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSScreen,
     NSShadow, NSView, NSWindow, NSWindowStyleMaskBorderless, NSWorkspace,
@@ -66,7 +67,9 @@ class Sistema:
                                capture_output=True, timeout=10)
             except Exception:
                 pass
-        threading.Thread(target=correr, daemon=True).start()
+        h = threading.Thread(target=correr, daemon=True)
+        h.start()
+        return h
 
     def app_activa(self):
         try:
@@ -121,6 +124,10 @@ class Sistema:
             except Exception:
                 previo = None
         cuenta = self._poner_portapapeles(texto=texto)
+        if not self.tiene_accesibilidad():
+            # sin permiso el ⌘V no llega: el texto se queda copiado para que no se pierda
+            self.notificar("Falta el permiso de Accesibilidad. El texto quedó copiado: pégalo con ⌘V")
+            return False
         time.sleep(0.06)
         self._cmd_v()
         if previo:
@@ -186,10 +193,18 @@ class Sistema:
             self.tap = Quartz.CGEventTapCreate(
                 Quartz.kCGSessionEventTap, Quartz.kCGHeadInsertEventTap,
                 Quartz.kCGEventTapOptionListenOnly, mascara, callback, None)
-            if self.tap:
+            # escuchar la tecla no basta: para pegar hace falta Accesibilidad (el tap también se crea
+            # solo con "Monitoreo de entrada", y entonces grabaría sin poder pegar)
+            if self.tap and self.tiene_accesibilidad():
                 break
+            if self.tap:
+                Quartz.CFMachPortInvalidate(self.tap)
+                self.tap = None
             if not avisado:
                 self.tiene_accesibilidad(pedir=True)
+                # sin ventana ni ícono, lo único visible es Ajustes abierto en el lugar exacto
+                subprocess.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 self.log("Falta el permiso de Accesibilidad. Ajustes del Sistema → Privacidad y "
                          "seguridad → Accesibilidad → activa la app que corre el dictado. Reintento cada 5 s…")
                 self.notificar("Dale permiso de Accesibilidad al dictado")
@@ -231,8 +246,14 @@ ANCHO_REPOSO, ALTO_REPOSO = 44.0, 8.0
 ANCHO_ACTIVO, ALTO_ACTIVO = 156.0, 34.0
 VENTANA_W, VENTANA_H = 240.0, 72.0
 MARGEN = 8.0
-# Verde lima #a8e028: el color del dictado (barras, puntos y chulo).
+# Colores de Parches de IA: negro #080808 con el glow cálido #262312, lima #a8e028 como único
+# acento (con su versión brillante #c2f050) y hueso #f0f0e0 en vez de blanco. El rojo queda solo
+# para el error, porque ahí avisa algo.
+NEGRO = (0.031, 0.031, 0.031)
+GLOW = (0.149, 0.137, 0.071)
 ACENTO = (0.659, 0.878, 0.157)
+LIMA_BRILLANTE = (0.761, 0.941, 0.314)
+HUESO = (0.941, 0.941, 0.878)
 VERDE = ACENTO
 ROJO = (0.95, 0.33, 0.28)
 
@@ -262,27 +283,44 @@ class VistaPastilla(NSView):
         sombra.setShadowBlurRadius_(12.0)
         sombra.setShadowOffset_((0, -2))
         sombra.set()
-        col(0.07, 0.07, 0.08, 0.80 if c.estado == "reposo" else 0.94).set()
+        col(*NEGRO, 0.86 if c.estado == "reposo" else 0.96).set()
         camino.fill()
         NSGraphicsContext.restoreGraphicsState()
+        if grande:
+            # el glow cálido de Parches, desde arriba y detrás del contenido
+            NSGradient.alloc().initWithStartingColor_endingColor_(
+                col(*NEGRO, 0.0), col(*GLOW, 0.9)).drawInBezierPath_angle_(camino, 90.0)
 
+        # contenedor de línea fina: borde lima de 1 px mientras trabaja, apenas visible en reposo
         borde = NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
             NSMakeRect(x + 0.5, y + 0.5, w - 1, h - 1), (h - 1) / 2.0, (h - 1) / 2.0)
         borde.setLineWidth_(1.0)
-        col(1, 1, 1, 0.14).set()
+        if c.estado == "error":
+            col(*ROJO, 0.55).set()
+        elif c.estado != "reposo":
+            col(*ACENTO, 0.85).set()
+        else:
+            col(*HUESO, 0.12).set()
         borde.stroke()
 
         if not grande:
+            # en reposo, el punto lima de «parches.»
+            col(*ACENTO, 0.9).set()
+            NSBezierPath.bezierPathWithOvalInRect_(NSMakeRect(x + w / 2.0 - 1.6, y + h / 2.0 - 1.6, 3.2, 3.2)).fill()
             return
         if c.estado == "grabando":
-            # punto rojo de grabación y barras con tu nivel de voz
+            # punto lima de grabación que late, y barras hueso con tu nivel de voz
             rc, rcy = x + 17.0, y + h / 2.0
-            col(*ROJO, 1.0).set()
+            pulso = 0.5 + 0.5 * math.sin(c.fase * 0.7)
+            col(*ACENTO, 0.22 * pulso).set()
+            halo = 6.0 + 2.5 * pulso
+            NSBezierPath.bezierPathWithOvalInRect_(NSMakeRect(rc - halo, rcy - halo, 2 * halo, 2 * halo)).fill()
+            col(*LIMA_BRILLANTE, 1.0).set()
             NSBezierPath.bezierPathWithOvalInRect_(NSMakeRect(rc - 4.5, rcy - 4.5, 9.0, 9.0)).fill()
             n = len(c.barras)
             paso = (w - 50.0) / n
             bw = min(3.0, paso * 0.5)
-            col(*ACENTO, 0.95).set()
+            col(*HUESO, 0.95).set()
             for i, lvl in enumerate(c.barras):
                 peso = 0.55 + 0.45 * math.sin(math.pi * (i + 0.5) / n)
                 bh = max(3.0, 3.0 + lvl * peso * (h - 13.0))

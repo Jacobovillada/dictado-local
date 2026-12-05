@@ -57,9 +57,11 @@ class Grabadora:
         self._arrancar = threading.Event()
         self._soltada = threading.Event()
         self._cancelada = False
+        self.pedidas = 0                 # cuántas grabaciones se han pedido; cada una sabe su número
         threading.Thread(target=self._bucle, daemon=True, name="grabadora").start()
 
     def iniciar(self):
+        self.pedidas += 1
         self._cancelada = False
         self._soltada.clear()
         self._arrancar.set()
@@ -88,17 +90,25 @@ class Grabadora:
         self._dispositivo = info["name"]
         return sd.InputStream(samplerate=self._sr, channels=1, dtype="float32", callback=cb)
 
+    def _avisar(self, n, estado):
+        """Solo avisa si esta grabación sigue siendo la última pedida. Si ya sostienes la tecla
+        para el siguiente dictado, el final del anterior no puede marcar la tecla como suelta:
+        el micrófono quedaba grabando a escondidas hasta el tope de 2 minutos."""
+        if n == self.pedidas:
+            self.al_estado(estado)
+
     def _bucle(self):
         while True:
             self._arrancar.wait()
             self._arrancar.clear()
+            n = self.pedidas
             try:
-                self._una()
+                self._una(n)
             except Exception as e:
                 self.log("ERROR grabando: %r" % e)
-                self.al_estado("error")
+                self._avisar(n, "error")
 
-    def _una(self):
+    def _una(self, n):
         self._frames = []
         self.nivel = 0.0
         caja = []
@@ -111,7 +121,7 @@ class Grabadora:
         termino, err = con_tope(abrir, 6)
         if not termino or err is not None or not caja:
             self.log("No pude abrir el micrófono: %s" % (err or "no respondió en 6 s"))
-            self.al_estado("error")
+            self._avisar(n, "error")
             return
         stream = caja[0]
         app = self.app_activa()
@@ -119,18 +129,19 @@ class Grabadora:
         while not self._soltada.is_set() and time.time() - t0 < self.max_s:
             time.sleep(0.02)
         duracion = time.time() - t0
+        cancelada = self._cancelada      # se lee ya: el siguiente iniciar() lo reinicia
         frames = list(self._frames)
         termino, err = con_tope(lambda: (stream.stop(), stream.close()), 4)
         self.nivel = 0.0
         if not termino:
             self.log("el micrófono no cerró en 4 s; sigo con lo que alcancé a grabar")
-        if self._cancelada:
-            self.al_estado("reposo")
+        if cancelada:
+            self._avisar(n, "reposo")
             return
         if duracion < 0.35 or not frames:
-            self.al_estado("reposo")   # toque accidental
+            self._avisar(n, "reposo")   # toque accidental
             return
         audio = remuestrear(np.concatenate(frames)[:, 0], self._sr)
         self.log("grabado: %.1f s por «%s»" % (duracion, self._dispositivo))
-        self.al_estado("procesando")
+        self._avisar(n, "procesando")
         self.listos.put((audio, app, duracion))

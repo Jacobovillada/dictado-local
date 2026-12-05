@@ -38,14 +38,24 @@ td:first-child{color:var(--griscl);width:44%;padding-right:16px}
 .mono{font-family:"Space Mono",monospace;font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:var(--gris)}
 footer{margin-top:72px;padding-top:24px;border-top:1px solid var(--linea);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 a{color:var(--lima)}
+.celular{display:none;margin:0 0 28px;border:1px solid var(--lima);border-radius:12px;padding:18px 20px;background:rgba(168,224,40,.08);color:var(--hueso)}
+.celular.on{display:block}
+.celular .url{font-family:"Space Mono",monospace;font-size:14px;color:var(--lima);margin:10px 0 14px;overflow-wrap:anywhere}
+body.movil .cmd{opacity:.45}
+.celular button{font:inherit;font-weight:700;border:0;border-radius:8px;background:var(--lima);color:#000;padding:12px 16px;cursor:pointer;width:100%}
 @media (max-width:520px){ol.pasos>li{padding-left:54px}.cmd{flex-direction:column}.cmd button{padding:12px}}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="celular" id="celular">
+    <b>Estás en el celular.</b> El dictador se instala en tu computador. Allá abre esta dirección:
+    <div class="url">jacobovillada.github.io/dictado-local</div>
+    <button id="enviar">Compartir el enlace</button>
+  </div>
   <h1>Dictado <i>local</i></h1>
   <p class="lead">Mantienes una tecla, hablas, sueltas, y el texto aparece limpio donde está el cursor, en cualquier app. Todo corre en tu computador: el audio no sale de ahí y no pagas nada.</p>
-  <div class="aviso">Instálalo en tu casa. La primera vez baja unos 4 GB y tarda varios minutos.</div>
+  <div class="aviso">Instálalo en tu casa, con buen internet. Necesitas unos 6 GB libres en Mac (4 GB en Windows) y tarda entre 10 y 30 minutos.</div>
 
   <h2>Instálalo</h2>
   <div class="tabs" role="tablist">
@@ -55,28 +65,35 @@ a{color:var(--lima)}
 
   <div class="panel on" id="mac">
     <ol class="pasos">
+      <li><b>¿Usas Obsidian?</b> <span class="gris">Si quieres que tus dictados queden en tus notas, instala <a href="https://obsidian.md">Obsidian</a> y crea tu bóveda antes. Si no, sigue igual: lo puedes conectar después.</span></li>
       <li><b>Abre la Terminal.</b> <span class="gris">Oprime <kbd>⌘</kbd> + <kbd>espacio</kbd>, escribe Terminal y dale Enter.</span></li>
-      <li><b>Pega esto y dale Enter.</b>
+      <li><b>Copia esto, pégalo con <kbd>⌘</kbd> + <kbd>V</kbd> y dale Enter.</b> <span class="gris">No te pide contraseña.</span>
         <div class="cmd"><code id="cmd-mac">curl -fsSL https://raw.githubusercontent.com/Jacobovillada/dictado-local/main/instalar-web.sh | bash</code><button data-copiar="cmd-mac">Copiar</button></div>
       </li>
-      <li><b>Conecta tu Obsidian.</b> <span class="gris">Cuando te pregunte por tu bóveda, arrastra la carpeta de la bóveda a la Terminal y dale Enter. Si no usas Obsidian, solo dale Enter.</span></li>
-      <li><b>Dale los dos permisos.</b> <span class="gris">Al terminar se abre Dictado Local. Ve a Ajustes del Sistema → Privacidad y seguridad → <b>Accesibilidad</b> y actívalo. Ciérralo y vuelve a abrirlo. El permiso del <b>micrófono</b> te sale en tu primer dictado.</span></li>
-      <li><b>Libera la tecla fn.</b> <span class="gris">Ajustes del Sistema → Teclado → "Al pulsar la tecla fn" (o la del globo) → No hacer nada.</span></li>
+      <li><b>Responde la pregunta del principio.</b> <span class="gris">Te pregunta por tu bóveda. Para encontrarla: en Obsidian, haz clic en el nombre de tu bóveda abajo a la izquierda → Administrar bóvedas → los tres puntos → Mostrar en Finder. Arrastra esa carpeta a la Terminal y dale Enter. Si no usas Obsidian, solo dale Enter.</span></li>
+      <li><b>Espera sin cerrar la ventana.</b> <span class="gris">Vas a ver varios minutos casi sin cambios: es normal. Si te sale una ventana para instalar "herramientas de desarrollo", dale Cancelar: no hace falta.</span></li>
+      <li><b>Dale el permiso de Accesibilidad.</b> <span class="gris">Al terminar, la app arranca escondida: no tiene ventana. Primero sale un cuadro de macOS: dale <b>Abrir Ajustes del Sistema</b>. Ahí activa el interruptor de <b>Dictado Local</b> y en unos segundos queda lista.</span></li>
+      <li><b>Libera la tecla fn.</b> <span class="gris">Ajustes del Sistema → Teclado. En «Presionar tecla del globo para», elige «No hacer nada».</span></li>
+      <li><b>Pruébalo.</b> <span class="gris">Abre Notas y haz clic donde vas a escribir. Mantén <kbd>fn</kbd>, di "hola, esto es una prueba" y suelta. La primera vez te pide el micrófono: dale Permitir y repite.</span></li>
     </ol>
-    <p class="gris">La app queda en tu carpeta de inicio, en <b>Aplicaciones</b>. Funciona en Mac con chip Apple o Intel.</p>
+    <p class="gris">Para abrirlo otro día: <kbd>⌘</kbd> + <kbd>espacio</kbd>, escribe Dictado Local y Enter. Funciona en Mac con chip Apple o Intel, con macOS 14 o más nuevo. En un Mac de la empresa puede que no te deje dar el permiso: pruébalo en uno personal. ¿Teclado que no es de Apple? La tecla fn puede no llegar: en el <a href="https://github.com/Jacobovillada/dictado-local/blob/main/README.md#cambiar-la-tecla">código</a> está cómo usar otra tecla.</p>
   </div>
 
   <div class="panel" id="win">
     <ol class="pasos">
+      <li><b>¿Usas Obsidian?</b> <span class="gris">Si quieres que tus dictados queden en tus notas, instala <a href="https://obsidian.md">Obsidian</a> y crea tu bóveda antes. Si no, sigue igual.</span></li>
       <li><b>Abre PowerShell.</b> <span class="gris">Oprime la tecla <kbd>Windows</kbd>, escribe PowerShell y dale Enter.</span></li>
-      <li><b>Pega esto y dale Enter.</b>
+      <li><b>Copia esto, pégalo con <kbd>Ctrl</kbd> + <kbd>V</kbd> y dale Enter.</b> <span class="gris">No te pide contraseña.</span>
         <div class="cmd"><code id="cmd-win">irm https://raw.githubusercontent.com/Jacobovillada/dictado-local/main/instalar-web.ps1 | iex</code><button data-copiar="cmd-win">Copiar</button></div>
       </li>
-      <li><b>Conecta tu Obsidian.</b> <span class="gris">Cuando te pregunte por tu bóveda, pega la ruta de la carpeta y dale Enter. Si no usas Obsidian, solo dale Enter.</span></li>
-      <li><b>Ábrelo.</b> <span class="gris">Busca <b>Dictado Local</b> en el menú Inicio. Queda arrancando solo cada vez que prendes el computador.</span></li>
+      <li><b>Responde las dos preguntas del principio.</b> <span class="gris">Tu bóveda: arrastra la carpeta a la ventana de PowerShell y dale Enter (o solo Enter si no usas Obsidian). Para encontrarla: en Obsidian, clic en el nombre de tu bóveda abajo a la izquierda → Administrar bóvedas → los tres puntos → Mostrar en el Explorador. Y si tu teclado tiene Ctrl a la derecha; si no lo tiene, el dictado se activa con F9.</span></li>
+      <li><b>Espera sin cerrar la ventana.</b> <span class="gris">Vas a ver varios minutos sin cambios: es normal. Al terminar queda abierto solo y te sale el aviso «Dictado listo». También arranca solo cada vez que prendes el computador.</span></li>
+      <li><b>Pruébalo.</b> <span class="gris">Abre el Bloc de notas, mantén el <kbd>Ctrl</kbd> de la derecha (o <kbd>F9</kbd>), di "hola, esto es una prueba" y suelta. Abajo al centro ves una pastilla con barras.</span></li>
     </ol>
-    <p class="gris">Si no te deja usar el micrófono: Configuración → Privacidad y seguridad → Micrófono → permite que las apps de escritorio lo usen.</p>
+    <p class="gris">Si no te deja usar el micrófono: Configuración → Privacidad y seguridad → Micrófono → permite que las apps de escritorio lo usen. En un computador de la empresa puede que no te deje instalarlo: pruébalo en uno personal.</p>
   </div>
+  <p class="gris" style="margin-top:18px"><a href="guia.html">¿Ya lo probaste? Sigue con la guía de la charla →</a></p>
+  <p class="gris" style="margin-top:10px">¿Linux? Por ahora no lo estamos ofreciendo: está en pruebas.</p>
 
   <h2>Úsalo</h2>
   <table>
@@ -84,6 +101,7 @@ a{color:var(--lima)}
     <tr><td>Cancelar</td><td>Toca otra tecla mientras sostienes la del dictado</td></tr>
     <tr><td>Nueva línea</td><td>Di "nueva línea"</td></tr>
     <tr><td>Párrafo nuevo</td><td>Di "punto y aparte"</td></tr>
+    <tr><td>Conectar Obsidian después</td><td>Vuelve a pegar el mismo comando: no pierdes nada</td></tr>
   </table>
 
   <h2>Díctale a tu <i>IA</i></h2>
@@ -91,8 +109,8 @@ a{color:var(--lima)}
   <p class="gris" style="margin-top:14px">Si conectaste Obsidian, cada dictado queda en una nota del día. Antes de guardarse pasa por dos filtros: lo que Whisper se inventa en el silencio no entra, y las claves o contraseñas que dictes se borran.</p>
 
   <footer>
-    <span class="mono">Gratis · Código abierto</span>
-    <a href="https://github.com/Jacobovillada/dictado-local">Código y guía completa</a>
+    <a href="guia.html">Todo lo de la charla, paso a paso →</a>
+    <a href="https://github.com/Jacobovillada/dictado-local">Código</a>
   </footer>
 </div>
 <script>
@@ -100,6 +118,11 @@ const tabs=[...document.querySelectorAll('.tab')];
 function ver(so){tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.so===so));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===so))}
 tabs.forEach(t=>t.addEventListener('click',()=>ver(t.dataset.so)));
 if(/Windows/i.test(navigator.userAgent))ver('win');
+const esCelular=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&innerWidth<820);
+if(esCelular){document.getElementById('celular').classList.add('on');document.body.classList.add('movil')}
+document.getElementById('enviar').addEventListener('click',async()=>{const url='https://jacobovillada.github.io/dictado-local/';
+  try{if(navigator.share){await navigator.share({title:'Dictado local',text:'Para instalar en el computador:',url});return}}catch(e){}
+  location.href='https://wa.me/?text='+encodeURIComponent('Dictado local, para instalar en el computador: '+url);});
 document.querySelectorAll('[data-copiar]').forEach(b=>b.addEventListener('click',async()=>{
   const txt=document.getElementById(b.dataset.copiar).textContent;
   try{await navigator.clipboard.writeText(txt);b.textContent='Copiado'}catch(e){b.textContent='Selecciónalo y cópialo'}

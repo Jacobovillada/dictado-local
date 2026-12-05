@@ -4,7 +4,7 @@ Mantienes una tecla, hablas, sueltas, y el texto aparece escrito donde tengas el
 
 Todo corre en tu computador. Whisper convierte tu voz en texto y un modelo de lenguaje pequeño lo limpia: quita las muletillas, aplica tus correcciones ("el lunes, no, el martes" queda "el martes"), pone la puntuación y escribe las cifras con números. El audio nunca sale de tu equipo y no pagas nada.
 
-Funciona en Mac (con chip Apple o Intel), Windows y Linux.
+Funciona en Mac (con chip Apple o Intel) y Windows. En Linux está en pruebas: necesita una sesión X11 (con Wayland la tecla no funciona).
 
 ## Qué hace
 
@@ -20,11 +20,11 @@ Abajo al centro de la pantalla aparece una pastilla. Mientras grabas se ve tu vo
 
 ## Instalación
 
-Necesitas unos 4 GB libres para los modelos. La instalación los baja una vez; después funciona sin internet. Si no tienes un Python que sirva, el instalador baja uno solo para el dictado (con [uv](https://docs.astral.sh/uv/)) sin tocar nada más del sistema.
+Necesitas unos 6 GB libres (4 en Linux) para los modelos. La instalación los baja una vez; después funciona sin internet. Si no tienes un Python que sirva, el instalador baja uno solo para el dictado (con [uv](https://docs.astral.sh/uv/)) sin tocar nada más del sistema.
 
 **La forma fácil, un solo comando.** Guía paso a paso: [jacobovillada.github.io/dictado-local](https://jacobovillada.github.io/dictado-local/).
 
-- Mac y Linux, en la Terminal: `curl -fsSL https://raw.githubusercontent.com/Jacobovillada/dictado-local/main/instalar-web.sh | bash`
+- Mac, en la Terminal (en Linux, en pruebas, el mismo comando; si no tienes curl: `sudo apt install curl`): `curl -fsSL https://raw.githubusercontent.com/Jacobovillada/dictado-local/main/instalar-web.sh | bash`
 - Windows, en PowerShell: `irm https://raw.githubusercontent.com/Jacobovillada/dictado-local/main/instalar-web.ps1 | iex`
 
 Queda instalado en `~/.dictado-local` (Mac y Linux) o en `%LOCALAPPDATA%\dictado-local` (Windows). Si lo vuelves a correr, se actualiza y conserva tu configuración.
@@ -43,7 +43,7 @@ Al final queda la app **Dictado Local** en `~/Applications`. Ábrela con doble c
 
 ### Windows
 
-Instala Python 3.11 o 3.12 desde python.org (marca "Add python.exe to PATH") o con `winget install Python.Python.3.12`. Descarga este repositorio (botón Code → Download ZIP) y descomprímelo. En esa carpeta, abre PowerShell y corre:
+No necesitas instalar Python: el instalador baja uno solo para el dictado. Descarga este repositorio (botón Code → Download ZIP) y descomprímelo. En esa carpeta, abre PowerShell y corre:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File instalar.ps1
@@ -53,7 +53,7 @@ Si quieres que arranque solo al prender el computador, agrega `-AlIniciar` al fi
 
 ### Linux
 
-Necesitas Python 3.9 o más nuevo (Ubuntu 22.04 y más nuevos ya lo traen). Primero los paquetes del sistema (en Ubuntu o Debian):
+Necesitas Python 3.10 a 3.13 (Ubuntu 22.04 y más nuevos ya lo traen). Primero los paquetes del sistema (en Ubuntu o Debian):
 
 ```bash
 sudo apt install python3-venv python3-tk libportaudio2 xclip xdotool
@@ -73,7 +73,7 @@ Queda el comando `dictado-local` y el acceso **Dictado Local** en el menú de ap
 
 **Mac.** La primera vez macOS te pide dos permisos para Dictado Local:
 
-- **Accesibilidad**, para escuchar la tecla y pegar el texto. Ajustes del Sistema → Privacidad y seguridad → Accesibilidad → activa Dictado Local. Después cierra y vuelve a abrir la app.
+- **Accesibilidad**, para escuchar la tecla y pegar el texto. Ajustes del Sistema → Privacidad y seguridad → Accesibilidad → activa Dictado Local. El dictado lo detecta solo a los pocos segundos.
 - **Micrófono**, que aparece solo en tu primer dictado.
 
 Si vas a usar `fn`, ve a Ajustes del Sistema → Teclado y en "Al pulsar la tecla fn" (o la del globo) elige "No hacer nada". Si no, macOS abre el selector de emojis o su propio dictado cada vez.
@@ -133,7 +133,7 @@ El dictado solo agrega al final de la nota. Si la editas a mano, tus cambios se 
 | `atajo_pegar` | En Linux, `ctrl+shift+v` si dictas sobre todo en la terminal |
 | `modelo_whisper` | `auto` elige solo. En Windows y Linux puedes poner `large-v3-turbo` si tu computador es rápido, o `base` si es lento |
 
-Cada cambio necesita cerrar y volver a abrir el dictado.
+Cada cambio necesita cerrar y volver a abrir el dictado. Si cambias `modelo_whisper` o `modelo_limpieza`, vuelve a correr el instalador: el dictado funciona sin internet y solo puede abrir modelos que ya estén bajados.
 
 ## Probar sin micrófono
 

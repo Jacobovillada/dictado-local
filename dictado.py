@@ -14,6 +14,7 @@ Uso:
 """
 
 import os
+import re
 import socket
 import sys
 import threading
@@ -84,11 +85,22 @@ class Dictador:
 
     # ── la tecla ──
     def _estado(self, e):
+        """Lo llama la grabadora, solo para la grabación en curso: si terminó (tope de tiempo,
+        error del micrófono, cancelada), la tecla queda suelta."""
         if e != "grabando":
             self.grabando = False
         self.sistema.pastilla(e)
         if e == "error":
             self.sistema.sonido("error")
+
+    def _resultado(self, e):
+        """El resultado de un dictado ya grabado. Nunca toca el estado de la tecla, y si ya
+        estás grabando el siguiente no le cambia la pastilla ni suena encima de tu voz."""
+        if self.grabando:
+            return
+        self.sistema.pastilla(e)
+        if e in ("error", "listo"):
+            self.sistema.sonido(e)
 
     def _empezar(self):
         if not self.listo:
@@ -145,26 +157,36 @@ class Dictador:
     def procesar(self, audio, app, segundos):
         import numpy as np
         volumen = float(np.sqrt(np.mean(audio ** 2)))
+        if volumen == 0.0 and not getattr(self, "_aviso_micro", False):
+            # ceros exactos: no es silencio de verdad, es el micrófono bloqueado por el sistema
+            self._aviso_micro = True
+            log("el micrófono entrega solo ceros: falta el permiso")
+            self.sistema.notificar("No me llega sonido del micrófono. Dale permiso al dictado en Ajustes > Privacidad > Micrófono.")
+            if config.SISTEMA == "Darwin":
+                import subprocess
+                subprocess.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"])
         if volumen < 0.0015:
             log("solo silencio; no pego nada")
-            self._estado("error")
+            self._resultado("error")
             return
         t0 = time.time()
         crudo = limpieza.aplicar_diccionario(self.motor.transcribir(audio), self.dicc).strip()
         if not crudo:
-            self._estado("error")
+            self._resultado("error")
             return
         motivo = limpieza.es_alucinacion(crudo, segundos, volumen)
         if motivo:
             log("descarté una alucinación de Whisper (%s): «%s»" % (motivo, crudo[:60]))
-            self._estado("error")
+            self._resultado("error")
             return
         t1 = time.time()
         texto = self.limpiar(crudo, app)
         t2 = time.time()
-        self.sistema.pegar(texto + (" " if self.cfg.get("espacio_final", True) else ""))
-        self.sistema.sonido("listo")
-        self.sistema.pastilla("listo")
+        pegado = self.sistema.pegar(texto + (" " if self.cfg.get("espacio_final", True) else ""))
+        if pegado is False:  # quedó copiado pero no se pudo pegar: no se marca como listo
+            self._resultado("error")
+        else:
+            self._resultado("listo")
         self.diario.registrar(crudo, texto, app, segundos, volumen)
         log("%.1f s de audio → whisper %.1f s + limpieza %.1f s · %s" % (segundos, t1 - t0, t2 - t1, app or "?"))
 
@@ -184,8 +206,12 @@ class Dictador:
                 log("No pude cargar el limpiador (%r). Sigo solo con las reglas." % e)
         self.diario.iniciar()
         self.listo = True
-        gesto = ("doble toque de «%s» para grabar, un toque para terminar" % self.cfg["tecla"]
-                 if self.cfg.get("modo") == "doble_toque" else "mantén «%s» y habla" % self.cfg["tecla"])
+        nombres = {"fn": "fn", "ctrl_r": "el Ctrl de la derecha", "cmd_r": "el ⌘ de la derecha", "alt_r": "la Opción de la derecha",
+                   "shift_r": "el Shift de la derecha", "scroll_lock": "Bloq Despl", "pause": "Pausa", "menu": "la tecla Menú"}
+        t = self.cfg["tecla"]
+        tecla = nombres.get(t, t.upper() if re.fullmatch(r"f\d+", t) else t)
+        gesto = ("doble toque de %s para grabar, un toque para terminar" % tecla
+                 if self.cfg.get("modo") == "doble_toque" else "mantén %s y habla" % tecla)
         log("Listo · " + gesto)
         self.sistema.notificar("Dictado listo: " + gesto)
         while True:
@@ -194,7 +220,7 @@ class Dictador:
                 self.procesar(audio, app, segundos)
             except Exception as e:
                 log("ERROR procesando un dictado: %r" % e)
-                self._estado("error")
+                self._resultado("error")
 
     def correr(self):
         threading.Thread(target=self.transcriptor, daemon=True, name="transcriptor").start()
@@ -287,23 +313,64 @@ def revisar(cfg, dicc):
         try:
             import sistema_mac
             ok = sistema_mac.Sistema(cfg, log).tiene_accesibilidad()
-            print("Accesibilidad  : %s" % ("concedida" if ok else "FALTA (ver LEEME)"))
+            if os.environ.get("DICTADO_INSTALANDO"):
+                print("Accesibilidad  : te la pide la app la primera vez que la abras")
+            else:
+                print("Accesibilidad  : %s" % ("concedida" if ok else "FALTA (ver README)"))
         except Exception as e:
             print("Accesibilidad  : no pude revisarla (%s)" % e)
     print("Registro       : %s" % os.path.join(config.carpeta_datos(), "dictado-local.log"))
 
 
 def descargar_modelos(cfg, dicc):
+    # Si se corta internet, volver a correr el instalador sigue donde iba (la caché no se borra).
+    os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
     import motores
     m = motores.Motor(cfg, dicc, log)
+
+    def con_reintentos(nombre, f):
+        for intento in range(3):
+            try:
+                return f()
+            except Exception as e:
+                ultimo = e
+                print("  Se cortó la descarga de %s (intento %d de 3)…" % (nombre, intento + 1), flush=True)
+                if intento < 2:
+                    time.sleep(5)
+        print("\nNo pude bajar %s." % nombre)
+        print("  (detalle técnico: %s)" % str(ultimo)[:160])
+        print("Revisa tu internet y vuelve a pegar el mismo comando: sigue donde iba.")
+        sys.exit(1)
+
     print("Bajando Whisper (%s)…" % m.nombre_whisper, flush=True)
-    m.cargar_whisper()
+    con_reintentos("Whisper", m.cargar_whisper)
+    if m.tipo != "mlx":  # el modelo para el procesador queda siempre, por si la tarjeta gráfica falla después
+        try:
+            from faster_whisper.utils import download_model
+            con_reintentos("Whisper (procesador)", lambda: download_model(motores.MODELOS["general"]["whisper_cpu"]))
+        except ImportError:
+            pass
     if cfg.get("limpieza_inteligente", True):
         print("Bajando el limpiador (%s)…" % m.nombre_limpieza, flush=True)
         try:
-            m.cargar_limpieza()
-        except Exception as e:
-            print("No pude preparar el limpiador (%r). El dictado funciona igual, solo con reglas." % e)
+            import importlib
+            importlib.import_module("mlx_lm" if m.tipo == "mlx" else "llama_cpp")
+        except Exception:  # sin una DLL, llama_cpp lanza RuntimeError, no ImportError
+            print("El limpiador no quedó instalado: el dictado funciona igual, solo con la limpieza por reglas.")
+        else:
+            # Solo la descarga se reintenta y puede parar la instalación; si el modelo no carga, es un aviso.
+            def bajar_limpiador():
+                from huggingface_hub import hf_hub_download, snapshot_download
+                if m.tipo == "mlx":
+                    snapshot_download(m.nombre_limpieza)
+                else:
+                    repo, archivo = m.nombre_limpieza.rsplit("/", 1)
+                    hf_hub_download(repo_id=repo, filename=archivo)
+            con_reintentos("el limpiador", bajar_limpiador)
+            try:
+                m.cargar_limpieza()
+            except Exception as e:
+                print("No pude preparar el limpiador (%s). El dictado funciona igual, solo con la limpieza por reglas." % e)
     print("Modelos listos.")
 
 
@@ -337,6 +404,12 @@ def main():
         candado.bind(("127.0.0.1", PUERTO_INSTANCIA))
     except OSError:
         print("Ya hay un dictado corriendo. Ciérralo antes de abrir otro.")
+        try:
+            hilo = cargar_sistema(cfg).notificar("El dictado ya está abierto. Mantén la tecla y habla.")
+            if hilo:
+                hilo.join(6)  # el aviso corre en un hilo: si el proceso termina antes, nunca se ve
+        except Exception:
+            pass
         return
     ruta = abrir_log()
     log("Dictado local %s · %s · motor %s · tecla %s · registro en %s"

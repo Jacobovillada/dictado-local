@@ -3,7 +3,7 @@ numpy
 sounddevice
 faster-whisper
 huggingface_hub
-pynput
+pynput; sys_platform != "linux"
 pyperclip
 pyobjc-framework-Quartz; sys_platform == "darwin"
 pyobjc-framework-ApplicationServices; sys_platform == "darwin"

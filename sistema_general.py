@@ -2,12 +2,13 @@
 """Lo que en Windows y Linux depende del sistema: la tecla, el pegado, la pastilla y sonidos.
 
 - Tecla: pynput escucha el teclado de todo el sistema. En Linux necesita una sesión X11
-  (en Wayland las apps no pueden escuchar teclas globales; ver LEEME).
+  (en Wayland las apps no pueden escuchar teclas globales; ver README).
 - Pegado: pone el texto en el portapapeles, simula Ctrl+V y devuelve lo que había antes.
 - Pastilla: una ventanita de tkinter abajo al centro, siempre encima.
 """
 
 import math
+import threading
 import subprocess
 import time
 
@@ -44,11 +45,17 @@ def _tecla_pynput(nombre):
 
 class Sistema:
     def __init__(self, cfg, log=print):
+        import os
+        self._ultimo_cuadro = {}
+        if ES_LINUX and os.environ.get("XDG_SESSION_TYPE") == "wayland":
+            self.log = log
+            self.notificar("Tu sesión es Wayland: la tecla del dictado no funciona ahí. Entra con una sesión Xorg.")
         self.cfg = cfg
         self.log = log
         self.tecla = _tecla_pynput(cfg["tecla"])
         self._estado = "reposo"
         self._t_estado = time.time()
+        self._pegando_hasta = 0.0
         self._controlador = None
 
     # ── utilidades ──
@@ -68,12 +75,33 @@ class Sistema:
 
     def notificar(self, msg):
         self.log("AVISO: " + msg)
+        h = None
+        if ES_WINDOWS:
+            # un cuadro siempre encima molesta: el mismo aviso sale como mucho una vez cada 30 s
+            ahora = time.monotonic()
+            if self._ultimo_cuadro.get(msg, -1e9) > ahora - 30:
+                return None
+            self._ultimo_cuadro[msg] = ahora
+            # pythonw no tiene consola: un cuadro que se cierra solo a los 5 s es lo único que la persona ve
+            def cuadro():
+                try:
+                    import ctypes
+                    u = ctypes.windll.user32
+                    if hasattr(u, "MessageBoxTimeoutW"):
+                        u.MessageBoxTimeoutW(0, msg, "Dictado local", 0x40040, 0, 5000)
+                    else:
+                        u.MessageBoxW(0, msg, "Dictado local", 0x40040)
+                except Exception:
+                    pass
+            h = threading.Thread(target=cuadro, daemon=True)
+            h.start()
         if ES_LINUX:
             try:
                 subprocess.Popen(["notify-send", "Dictado", msg],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except Exception:
                 pass
+        return h
 
     def app_activa(self):
         try:
@@ -122,10 +150,16 @@ class Sistema:
         pyperclip.copy(texto)
         time.sleep(0.06)
         teclas = self._atajo_pegar()
-        for t in teclas:
-            self._controlador.press(t)
-        for t in reversed(teclas):
-            self._controlador.release(t)
+        # El Ctrl+V simulado llega al mismo escucha de teclas: sin esta marca contaba como
+        # "otra tecla" y cancelaba el dictado que estuvieras grabando en ese momento.
+        self._pegando_hasta = time.time() + 5
+        try:
+            for t in teclas:
+                self._controlador.press(t)
+            for t in reversed(teclas):
+                self._controlador.release(t)
+        finally:
+            self._pegando_hasta = time.time() + 0.3   # los eventos llegan con un poco de retraso
         if previo:
             time.sleep(0.6)
             try:
@@ -149,6 +183,8 @@ class Sistema:
 
         def presion(k):
             try:
+                if k != self.tecla and time.time() < self._pegando_hasta:
+                    return   # la tecla la escribió el propio dictado al pegar
                 if k == self.tecla:
                     if not estado["abajo"]:      # Windows repite el evento mientras la sostienes
                         estado["abajo"] = True
@@ -200,7 +236,7 @@ class Sistema:
         x = (raiz.winfo_screenwidth() - W) // 2
         y = raiz.winfo_screenheight() - H - 56   # encima de la barra de tareas
         raiz.geometry("%dx%d+%d+%d" % (W, H, x, y))
-        lienzo = tk.Canvas(raiz, width=W, height=H, bg=FONDO if ES_WINDOWS else "#121214",
+        lienzo = tk.Canvas(raiz, width=W, height=H, bg=FONDO if ES_WINDOWS else "#080808",
                            highlightthickness=0, bd=0)
         lienzo.pack()
         if ES_WINDOWS:
@@ -225,18 +261,24 @@ class Sistema:
             else:
                 w, h = 156, 34
             x0, y0 = (W - w) / 2.0, H - h - 6
-            pildora(x0, y0, x0 + w, y0 + h, "#151517")
+            # colores de Parches: negro #080808, borde lima de 1 px mientras trabaja, hueso #f0f0e0
+            borde = {"reposo": "#2a2a24", "error": "#7a2f2a"}.get(e, "#a8e028")
+            pildora(x0, y0, x0 + w, y0 + h, borde)
+            pildora(x0 + 1, y0 + 1, x0 + w - 1, y0 + h - 1, "#080808")
             cy = y0 + h / 2.0
-            if e == "grabando":
+            if e == "reposo":
+                cx = x0 + w / 2.0   # el punto lima de «parches.»
+                lienzo.create_oval(cx - 1.6, cy - 1.6, cx + 1.6, cy + 1.6, fill="#a8e028", outline="")
+            elif e == "grabando":
                 barras.pop(0)
                 barras.append(max(barras[-1] * 0.55, nivel()))
-                lienzo.create_oval(x0 + 12, cy - 4.5, x0 + 21, cy + 4.5, fill="#f2544a", outline="")
+                lienzo.create_oval(x0 + 12, cy - 4.5, x0 + 21, cy + 4.5, fill="#c2f050", outline="")
                 paso = (w - 50.0) / len(barras)
                 for i, lvl in enumerate(barras):
                     peso = 0.55 + 0.45 * math.sin(math.pi * (i + 0.5) / len(barras))
                     bh = max(3.0, 3.0 + lvl * peso * (h - 13.0))
                     bx = x0 + 33 + i * paso + paso / 2.0
-                    lienzo.create_line(bx, cy - bh / 2, bx, cy + bh / 2, fill="#a8e028", width=3, capstyle="round")
+                    lienzo.create_line(bx, cy - bh / 2, bx, cy + bh / 2, fill="#f0f0e0", width=3, capstyle="round")
             elif e == "procesando":
                 fase[0] += 0.28
                 for i in range(3):

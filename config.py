@@ -56,7 +56,7 @@ def _leer_json(nombre):
         p = ruta(candidato)
         if os.path.exists(p):
             try:
-                with open(p, encoding="utf-8") as f:
+                with open(p, encoding="utf-8-sig") as f:
                     return json.load(f)
             except Exception as e:
                 print("No pude leer %s (%s). Sigo con los valores por defecto." % (candidato, e),
@@ -69,7 +69,7 @@ def cargar():
     cfg = dict(DEFECTOS)
     otra = os.environ.get("DICTADO_CONFIG")   # otra configuración, útil para probar
     if otra:
-        with open(os.path.expanduser(otra), encoding="utf-8") as f:
+        with open(os.path.expanduser(otra), encoding="utf-8-sig") as f:
             propia = json.load(f)
     else:
         propia = _leer_json("config.json")

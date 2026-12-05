@@ -16,10 +16,10 @@ APP_DIR="$BASE/app"
 
 echo ""
 echo "  Dictado local · todo corre en tu computador, el audio no sale de ahí."
-echo "  La primera vez baja unos 4 GB. Puede tardar varios minutos."
+echo "  Necesita unos 6 GB libres y tarda entre 10 y 30 minutos según tu internet."
 echo ""
 
-command -v curl >/dev/null 2>&1 || { echo "Necesito curl para bajar el dictado."; exit 1; }
+command -v curl >/dev/null 2>&1 || { echo "Necesito curl para bajar el dictado. En Ubuntu: sudo apt install curl"; exit 1; }
 mkdir -p "$BASE"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -35,6 +35,9 @@ NUEVO="$(find "$TMP/x" -mindepth 1 -maxdepth 1 -type d | head -1)"
 for f in config.json diccionario.json; do
   [ -f "$APP_DIR/$f" ] && cp "$APP_DIR/$f" "$NUEVO/$f"
 done
+# si hay un dictado abierto, se cierra: si no, seguiría corriendo la versión vieja
+pkill -f "$APP_DIR/dictado.py" 2>/dev/null || true
+sleep 1
 rm -rf "$APP_DIR"
 mv "$NUEVO" "$APP_DIR"
 chmod +x "$APP_DIR/instalar.sh" "$APP_DIR/mac/lanzador" 2>/dev/null || true
@@ -50,6 +53,7 @@ fi
 APP="${DICTADO_APPS:-$HOME/Applications}/Dictado Local.app"
 if [ "$(uname -s)" = "Darwin" ] && [ -d "$APP" ] && [ -z "${DICTADO_NO_ABRIR:-}" ]; then
   echo ""
-  echo "Abriendo Dictado Local. macOS te va a pedir permiso de Accesibilidad: actívalo y vuelve a abrir la app."
+  echo "Abriendo Dictado Local. No tiene ventana. Si es la primera vez, se abre Ajustes en Accesibilidad:"
+  echo "activa «Dictado Local» y en unos segundos queda listo."
   open "$APP"
 fi
